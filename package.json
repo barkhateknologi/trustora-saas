@@ -1,0 +1,13 @@
+{
+  "name": "trustora-saas-platform",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["super-admin", "customer-portal"],
+  "scripts": {
+    "dev:admin":   "cd super-admin   && vite",
+    "dev:portal":  "cd customer-portal && vite",
+    "build:admin": "cd super-admin   && vite build --outDir ../dist/admin",
+    "build:portal":"cd customer-portal && vite build --outDir ../dist/portal",
+    "build":       "npm run build:admin && npm run build:portal"
+  }
+}

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Trustora API Documentation</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui.min.css"/>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f172a; }
+    .top-bar {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .top-bar-logo {
+      width: 36px; height: 36px;
+      background: #10b981; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: 18px;
+    }
+    .top-bar-title { color: #fff; font-size: 16px; font-weight: 600; }
+    .top-bar-version { background: rgba(16,185,129,.2); color: #6ee7b7; font-size: 11px; padding: 3px 10px; border-radius: 20px; border: 1px solid rgba(16,185,129,.3); }
+    .top-bar-links { margin-left: auto; display: flex; gap: 12px; }
+    .top-bar-links a { color: #94a3b8; text-decoration: none; font-size: 13px; }
+    .top-bar-links a:hover { color: #e2e8f0; }
+    #swagger-ui { background: #f8fafc; }
+    /* Override Swagger UI theme */
+    .swagger-ui .topbar { display: none; }
+    .swagger-ui .info { padding: 20px 0 10px; }
+    .swagger-ui .info .title { color: #0f172a; }
+    .swagger-ui .scheme-container { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 12px 20px; }
+    .swagger-ui .opblock-tag { font-size: 15px; color: #1e293b; }
+    .swagger-ui .opblock-tag:hover { background: #f8fafc; }
+    .swagger-ui .opblock.opblock-get    .opblock-summary { background: #eff6ff; border-color: #3b82f6; }
+    .swagger-ui .opblock.opblock-post   .opblock-summary { background: #f0fdf4; border-color: #10b981; }
+    .swagger-ui .opblock.opblock-patch  .opblock-summary { background: #fffbeb; border-color: #f59e0b; }
+    .swagger-ui .opblock.opblock-delete .opblock-summary { background: #fef2f2; border-color: #ef4444; }
+    .swagger-ui .btn.authorize { background: #10b981; border-color: #10b981; color: #fff; }
+    .swagger-ui .btn.execute    { background: #10b981; border-color: #10b981; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="top-bar-logo">T</div>
+    <span class="top-bar-title">Trustora API Documentation</span>
+    <span class="top-bar-version">v2.0.0</span>
+    <div class="top-bar-links">
+      <a href="https://trustora.io" target="_blank">🌐 Website</a>
+      <a href="mailto:support@trustora.io">📧 Support</a>
+      <a href="/api/docs/openapi.json" target="_blank">📄 OpenAPI JSON</a>
+    </div>
+  </div>
+  <div id="swagger-ui"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-bundle.min.js"></script>
+  <script>
+    window.onload = () => {
+      SwaggerUIBundle({
+        url: '/api/docs/openapi.json',
+        dom_id: '#swagger-ui',
+        presets: [SwaggerUIBundle.presets.apis, SwaggerUIBundle.SwaggerUIStandalonePreset],
+        layout: 'BaseLayout',
+        deepLinking: true,
+        displayOperationId: false,
+        defaultModelsExpandDepth: 1,
+        defaultModelExpandDepth: 1,
+        docExpansion: 'list',
+        filter: true,
+        showExtensions: true,
+        tryItOutEnabled: true,
+        persistAuthorization: true,
+        supportedSubmitMethods: ['get','post','patch','put','delete'],
+        onComplete: () => {
+          // Auto-set base URL if on local
+          const isLocal = window.location.hostname === 'localhost';
+          if (isLocal) console.info('[Trustora Docs] Running in local mode');
+        }
+      });
+    };
+  </script>
+</body>
+</html>

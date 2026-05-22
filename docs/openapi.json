@@ -1,0 +1,413 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Trustora SaaS Platform API",
+    "version": "2.0.0",
+    "description": "REST API untuk Trustora WA News Booster — License Management, Payment, Customer Portal, Reseller System",
+    "contact": { "name": "Trustora Support", "email": "support@trustora.io", "url": "https://trustora.io" },
+    "license": { "name": "Proprietary", "url": "https://trustora.io/terms" }
+  },
+  "servers": [
+    { "url": "https://trustora.io/api", "description": "Production" },
+    { "url": "http://localhost:8080/api", "description": "Local Development" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "Session Token (hex 64 chars)" },
+      "AdminToken": { "type": "apiKey", "in": "header", "name": "X-Admin-Token" },
+      "HmacAuth": {
+        "type": "apiKey", "in": "header", "name": "X-Signature",
+        "description": "HMAC-SHA256 of (X-Timestamp + request body JSON) using api_secret"
+      }
+    },
+    "schemas": {
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "id":         { "type": "integer", "example": 1 },
+          "name":       { "type": "string",  "example": "Budi Santoso" },
+          "email":      { "type": "string",  "format": "email" },
+          "phone":      { "type": "string",  "example": "6281234567890" },
+          "company":    { "type": "string",  "example": "PT Media Portal" },
+          "website":    { "type": "string",  "example": "mediaportal.id" },
+          "status":     { "type": "string",  "enum": ["active","suspended","banned"] },
+          "created_at": { "type": "string",  "format": "date-time" }
+        }
+      },
+      "License": {
+        "type": "object",
+        "properties": {
+          "id":              { "type": "integer" },
+          "customer_id":     { "type": "integer" },
+          "license_key":     { "type": "string", "example": "TW-PRO-8F2A-K9PQ" },
+          "plan":            { "type": "string", "enum": ["starter","pro","agency","enterprise"] },
+          "billing_cycle":   { "type": "string", "enum": ["monthly","yearly","lifetime"] },
+          "status":          { "type": "string", "enum": ["active","expired","suspended","pending","cancelled"] },
+          "max_subscribers": { "type": "integer", "example": 50000 },
+          "max_blast":       { "type": "integer", "example": 999999 },
+          "max_domains":     { "type": "integer", "example": 3 },
+          "has_ai":          { "type": "boolean" },
+          "domain_lock":     { "type": "string", "example": "mediaportal.id" },
+          "expires_at":      { "type": "string", "format": "date-time" },
+          "days_left":       { "type": "integer", "example": 60 }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id":              { "type": "integer" },
+          "order_number":    { "type": "string", "example": "INV-2025-001" },
+          "plan":            { "type": "string" },
+          "billing_cycle":   { "type": "string" },
+          "amount":          { "type": "number", "example": 299000 },
+          "currency":        { "type": "string", "example": "IDR" },
+          "status":          { "type": "string", "enum": ["pending","paid","expired","failed","refunded"] },
+          "payment_method":  { "type": "string" },
+          "payment_gateway": { "type": "string" },
+          "gateway_ref":     { "type": "string" },
+          "gateway_url":     { "type": "string" },
+          "paid_at":         { "type": "string", "format": "date-time" }
+        }
+      },
+      "SubLicense": {
+        "type": "object",
+        "properties": {
+          "id":                  { "type": "integer" },
+          "sub_license_key":     { "type": "string", "example": "TWS-PRO-AB12-CD34" },
+          "client_name":         { "type": "string" },
+          "client_email":        { "type": "string" },
+          "client_domain":       { "type": "string" },
+          "sub_plan":            { "type": "string" },
+          "max_subscribers":     { "type": "integer" },
+          "max_blast":           { "type": "integer" },
+          "has_ai":              { "type": "boolean" },
+          "status":              { "type": "string", "enum": ["active","expired","revoked"] },
+          "expires_at":          { "type": "string", "format": "date-time" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string" }
+        }
+      },
+      "Success": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string" }
+        }
+      }
+    }
+  },
+  "tags": [
+    { "name": "Auth",      "description": "Customer authentication & session management" },
+    { "name": "License",   "description": "License activation, validation, heartbeat" },
+    { "name": "Payment",   "description": "Payment creation & webhook handlers" },
+    { "name": "Admin",     "description": "Super Admin endpoints (require X-Admin-Token)" },
+    { "name": "Reseller",  "description": "Agency/reseller sub-license management" },
+    { "name": "Invoice",   "description": "Invoice generation & download" }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"], "summary": "Register pelanggan baru",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object",
+            "required": ["name","email","phone","password"],
+            "properties": {
+              "name":     { "type": "string",  "example": "Budi Santoso" },
+              "email":    { "type": "string",  "format": "email" },
+              "phone":    { "type": "string",  "example": "6281234567890" },
+              "company":  { "type": "string" },
+              "website":  { "type": "string" },
+              "password": { "type": "string",  "minLength": 8 }
+            }
+          }}}
+        },
+        "responses": {
+          "201": { "description": "Registrasi berhasil, auto-login", "content": { "application/json": { "schema": { "type": "object", "properties": { "success": {"type":"boolean"}, "token": {"type":"string","example":"a1b2c3..."}, "user": {"$ref":"#/components/schemas/Customer"} }}}}},
+          "400": { "description": "Validasi gagal", "content": { "application/json": { "schema": {"$ref":"#/components/schemas/Error"} }}}
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"], "summary": "Login dan dapatkan session token",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object",
+            "required": ["email","password"],
+            "properties": {
+              "email":    { "type": "string" },
+              "password": { "type": "string" }
+            }
+          }}}
+        },
+        "responses": {
+          "200": { "description": "Login berhasil", "content": { "application/json": { "schema": { "type": "object", "properties": { "success":{"type":"boolean"}, "token":{"type":"string"}, "user":{"$ref":"#/components/schemas/Customer"} }}}}},
+          "401": { "description": "Credentials salah" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"], "summary": "Logout, invalidate session token",
+        "security": [{"BearerAuth":[]}],
+        "responses": { "200": { "description": "Logout berhasil" }}
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Auth"], "summary": "Info user yang sedang login",
+        "security": [{"BearerAuth":[]}],
+        "responses": {
+          "200": { "description": "User info", "content": { "application/json": { "schema": { "type": "object", "properties": { "user": {"$ref":"#/components/schemas/Customer"} }}}}},
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "tags": ["Auth"], "summary": "Request link reset password via WhatsApp",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type":"object","required":["email"],"properties":{"email":{"type":"string"}} }}}},
+        "responses": { "200": { "description": "Link reset dikirim jika email terdaftar" }}
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["Auth"], "summary": "Reset password dengan token",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type":"object","required":["token","password"],"properties":{"token":{"type":"string"},"password":{"type":"string","minLength":8}} }}}},
+        "responses": { "200": { "description": "Password berhasil direset" }, "400": { "description": "Token tidak valid/expired" }}
+      }
+    },
+    "/auth/license": {
+      "get": {
+        "tags": ["Auth","License"], "summary": "Info lisensi aktif customer yang login",
+        "security": [{"BearerAuth":[]}],
+        "responses": { "200": { "description": "License info", "content": { "application/json": { "schema": { "type":"object","properties":{"license":{"$ref":"#/components/schemas/License"}} }}}}}
+      }
+    },
+    "/auth/orders": {
+      "get": {
+        "tags": ["Auth"], "summary": "Riwayat pesanan customer",
+        "security": [{"BearerAuth":[]}],
+        "parameters": [
+          { "name":"page","in":"query","schema":{"type":"integer","default":1} },
+          { "name":"per_page","in":"query","schema":{"type":"integer","default":10} }
+        ],
+        "responses": { "200": { "description": "Daftar order", "content": { "application/json": { "schema": { "type":"object","properties":{"orders":{"type":"array","items":{"$ref":"#/components/schemas/Order"}},"total":{"type":"integer"}} }}}}}
+      }
+    },
+    "/v2/license/activate": {
+      "post": {
+        "tags": ["License"], "summary": "Aktivasi lisensi dari WordPress plugin",
+        "description": "Dipanggil oleh WordPress plugin saat pertama kali diaktifkan. Memerlukan HMAC-SHA256 signature.",
+        "security": [{"HmacAuth":[]}],
+        "parameters": [
+          { "name":"X-Timestamp","in":"header","required":true,"schema":{"type":"string","example":"1716000000"} },
+          { "name":"X-Domain","in":"header","required":true,"schema":{"type":"string","example":"mediaportal.id"} },
+          { "name":"X-Plugin-Version","in":"header","schema":{"type":"string","example":"2.1.0"} }
+        ],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","required":["license_key","domain"],"properties":{"license_key":{"type":"string","example":"TW-PRO-8F2A-K9PQ"},"domain":{"type":"string","example":"mediaportal.id"},"plugin_ver":{"type":"string","example":"2.1.0"}}}}}},
+        "responses": {
+          "200": { "description": "Lisensi berhasil diaktifkan", "content": {"application/json":{"schema":{"type":"object","properties":{"status":{"type":"string","example":"active"},"plan":{"type":"string"},"expires_at":{"type":"string","format":"date-time"},"days_left":{"type":"integer"},"limits":{"type":"object","properties":{"subscribers":{"type":"integer"},"blast_month":{"type":"integer"},"domains":{"type":"integer"},"has_ai":{"type":"boolean"}}}}}}}},
+          "401": { "description": "Signature tidak valid" },
+          "403": { "description": "Lisensi expired/suspended" },
+          "404": { "description": "License key tidak ditemukan" }
+        }
+      }
+    },
+    "/v2/license/validate": {
+      "post": {
+        "tags": ["License"], "summary": "Heartbeat validasi harian dari WordPress plugin",
+        "security": [{"HmacAuth":[]}],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"license_key":{"type":"string"},"domain":{"type":"string"},"plugin_ver":{"type":"string"}}}}}},
+        "responses": {
+          "200": { "description": "Status lisensi + remote commands jika ada", "content": {"application/json":{"schema":{"type":"object","properties":{"status":{"type":"string"},"plan":{"type":"string"},"expires_at":{"type":"string"},"days_left":{"type":"integer"},"limits":{"type":"object"},"commands":{"type":"array","items":{"type":"object"}}}}}}}
+        }
+      }
+    },
+    "/v2/license/deactivate": {
+      "post": {
+        "tags": ["License"], "summary": "Deaktivasi domain dari lisensi",
+        "security": [{"HmacAuth":[]}],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"license_key":{"type":"string"},"domain":{"type":"string"}}}}}},
+        "responses": { "200": { "description": "Domain berhasil dideaktivasi" }}
+      }
+    },
+    "/v2/license/usage": {
+      "post": {
+        "tags": ["License"], "summary": "Push usage stats dari WordPress plugin (tiap jam)",
+        "security": [{"HmacAuth":[]}],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"license_key":{"type":"string"},"domain":{"type":"string"},"subscribers":{"type":"integer"},"sent":{"type":"integer"},"failed":{"type":"integer"},"clicks":{"type":"integer"},"plugin_ver":{"type":"string"},"wp_ver":{"type":"string"},"php_ver":{"type":"string"}}}}}},
+        "responses": { "200": { "description": "Usage berhasil disimpan" }}
+      }
+    },
+    "/payment/create": {
+      "post": {
+        "tags": ["Payment"], "summary": "Buat invoice pembayaran (Duitku/Xendit/Stripe)",
+        "security": [{"BearerAuth":[]}],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","required":["plan","cycle"],"properties":{"plan":{"type":"string","enum":["starter","pro","agency","enterprise"]},"cycle":{"type":"string","enum":["monthly","yearly","lifetime"]},"gateway":{"type":"string","enum":["duitku","xendit","stripe"],"default":"duitku"}}}}}},
+        "responses": {
+          "200": { "description": "Invoice berhasil dibuat", "content": {"application/json":{"schema":{"type":"object","properties":{"order_number":{"type":"string"},"payment_url":{"type":"string"},"reference":{"type":"string"},"amount":{"type":"integer"},"expires_in":{"type":"string"}}}}}},
+          "400": { "description": "Parameter tidak valid" }
+        }
+      }
+    },
+    "/payment/callback": {
+      "post": {
+        "tags": ["Payment"], "summary": "Webhook Duitku (otomatis dipanggil Duitku setelah bayar)",
+        "description": "Endpoint ini dipanggil otomatis oleh Duitku. Verifikasi signature MD5. Jangan panggil manual.",
+        "responses": { "200": { "description": "OK / SUCCESS" }}
+      }
+    },
+    "/payment/xendit/callback": {
+      "post": {
+        "tags": ["Payment"], "summary": "Webhook Xendit",
+        "description": "Set di Xendit Dashboard → Settings → Callbacks. Header X-CALLBACK-TOKEN harus diset.",
+        "responses": { "200": { "description": "OK" }}
+      }
+    },
+    "/payment/stripe/webhook": {
+      "post": {
+        "tags": ["Payment"], "summary": "Webhook Stripe",
+        "description": "Set di Stripe Dashboard → Developers → Webhooks. Event: checkout.session.completed",
+        "responses": { "200": { "description": "received: true" }}
+      }
+    },
+    "/payment/status": {
+      "get": {
+        "tags": ["Payment"], "summary": "Cek status pembayaran",
+        "security": [{"BearerAuth":[]}],
+        "parameters": [{ "name":"order","in":"query","required":true,"schema":{"type":"string","example":"INV-2025-001"} }],
+        "responses": { "200": { "description": "Status order" }}
+      }
+    },
+    "/invoice/preview": {
+      "get": {
+        "tags": ["Invoice"], "summary": "Preview invoice HTML di browser",
+        "parameters": [
+          { "name":"order_number","in":"query","required":true,"schema":{"type":"string"} },
+          { "name":"token","in":"query","required":true,"schema":{"type":"string"},"description":"Session token atau Admin Secret" }
+        ],
+        "responses": { "200": { "description": "HTML invoice", "content": {"text/html":{"schema":{"type":"string"}}} }}
+      }
+    },
+    "/invoice/download": {
+      "get": {
+        "tags": ["Invoice"], "summary": "Download invoice PDF (atau HTML jika wkhtmltopdf tidak tersedia)",
+        "parameters": [
+          { "name":"order_number","in":"query","required":true,"schema":{"type":"string"} },
+          { "name":"token","in":"query","required":true,"schema":{"type":"string"} }
+        ],
+        "responses": { "200": { "description": "File PDF atau HTML" }}
+      }
+    },
+    "/invoice/send": {
+      "post": {
+        "tags": ["Invoice"], "summary": "Kirim invoice via Email + WhatsApp",
+        "security": [{"BearerAuth":[]}],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","required":["order_number"],"properties":{"order_number":{"type":"string"}}}}}},
+        "responses": { "200": { "description": "Kirim sukses" }}
+      }
+    },
+    "/admin/stats": {
+      "get": {
+        "tags": ["Admin"], "summary": "Global platform statistics",
+        "security": [{"AdminToken":[]}],
+        "responses": { "200": { "description": "Platform stats: customers, licenses, revenue, signups" }}
+      }
+    },
+    "/admin/customers": {
+      "get": {
+        "tags": ["Admin"], "summary": "List semua pelanggan",
+        "security": [{"AdminToken":[]}],
+        "parameters": [
+          { "name":"search","in":"query","schema":{"type":"string"} },
+          { "name":"status","in":"query","schema":{"type":"string","enum":["active","suspended","banned","expired"]} },
+          { "name":"page","in":"query","schema":{"type":"integer","default":1} }
+        ],
+        "responses": { "200": { "description": "Daftar pelanggan dengan info lisensi" }}
+      }
+    },
+    "/admin/licenses/generate": {
+      "post": {
+        "tags": ["Admin"], "summary": "Generate lisensi manual untuk customer",
+        "security": [{"AdminToken":[]}],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","required":["customer_id","plan"],"properties":{"customer_id":{"type":"integer"},"plan":{"type":"string"},"cycle":{"type":"string"},"days":{"type":"integer","default":30}}}}}},
+        "responses": { "201": { "description": "Lisensi dibuat" }}
+      }
+    },
+    "/admin/licenses/{id}/remote-command": {
+      "post": {
+        "tags": ["Admin"], "summary": "Kirim remote command ke WordPress plugin",
+        "security": [{"AdminToken":[]}],
+        "parameters": [{ "name":"id","in":"path","required":true,"schema":{"type":"integer"} }],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","required":["command"],"properties":{"command":{"type":"string","enum":["suspend","disable_features","push_config","announce","force_update"]},"payload":{"type":"object"}}}}}},
+        "responses": { "200": { "description": "Command dijadwalkan" }}
+      }
+    },
+    "/admin/notify-wa": {
+      "post": {
+        "tags": ["Admin"], "summary": "Broadcast WhatsApp ke pelanggan",
+        "security": [{"AdminToken":[]}],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","required":["target","message"],"properties":{"target":{"type":"string","example":"all | plan:pro | customer_id:5"},"message":{"type":"string","description":"Gunakan {name} untuk sapaan personal"}}}}}},
+        "responses": { "200": { "description": "Broadcast info: jumlah terkirim" }}
+      }
+    },
+    "/reseller/sub-licenses": {
+      "get": {
+        "tags": ["Reseller"], "summary": "List sub-lisensi yang dibuat reseller",
+        "security": [{"BearerAuth":[]}],
+        "description": "Hanya untuk pelanggan Agency & Enterprise",
+        "responses": { "200": { "description": "Daftar sub-lisensi", "content": {"application/json":{"schema":{"type":"object","properties":{"data":{"type":"array","items":{"$ref":"#/components/schemas/SubLicense"}},"total":{"type":"integer"}}}}}}}
+      },
+      "post": {
+        "tags": ["Reseller"], "summary": "Buat sub-lisensi untuk client",
+        "security": [{"BearerAuth":[]}],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","required":["client_name","client_email","client_domain"],"properties":{"client_name":{"type":"string"},"client_email":{"type":"string","format":"email"},"client_phone":{"type":"string"},"client_domain":{"type":"string"},"sub_plan":{"type":"string","default":"starter"},"max_subscribers":{"type":"integer","default":5000},"max_blast":{"type":"integer","default":50000},"expires_days":{"type":"integer","default":30},"has_ai":{"type":"boolean","default":false},"notes":{"type":"string"}}}}}},
+        "responses": {
+          "201": { "description": "Sub-lisensi dibuat + WA dikirim ke client", "content": {"application/json":{"schema":{"type":"object","properties":{"sub_license_key":{"type":"string","example":"TWS-PRO-AB12-CD34"},"client_name":{"type":"string"},"expires_in_days":{"type":"integer"}}}}}},
+          "403": { "description": "Paket tidak mendukung reseller" }
+        }
+      }
+    },
+    "/reseller/sub-licenses/{id}": {
+      "patch": {
+        "tags": ["Reseller"], "summary": "Update sub-lisensi (perpanjang, ubah limit, dll)",
+        "security": [{"BearerAuth":[]}],
+        "parameters": [{ "name":"id","in":"path","required":true,"schema":{"type":"integer"} }],
+        "responses": { "200": { "description": "Sub-lisensi diperbarui" }}
+      },
+      "delete": {
+        "tags": ["Reseller"], "summary": "Revoke sub-lisensi",
+        "security": [{"BearerAuth":[]}],
+        "parameters": [{ "name":"id","in":"path","required":true,"schema":{"type":"integer"} }],
+        "responses": { "200": { "description": "Sub-lisensi direvoke" }}
+      }
+    },
+    "/reseller/stats": {
+      "get": {
+        "tags": ["Reseller"], "summary": "Statistik reseller (total client, usage, dll)",
+        "security": [{"BearerAuth":[]}],
+        "responses": { "200": { "description": "Reseller stats" }}
+      }
+    },
+    "/reseller/white-label": {
+      "get": {
+        "tags": ["Reseller"], "summary": "Ambil konfigurasi white-label",
+        "security": [{"BearerAuth":[]}],
+        "responses": { "200": { "description": "White-label config" }}
+      },
+      "post": {
+        "tags": ["Reseller"], "summary": "Simpan konfigurasi white-label",
+        "security": [{"BearerAuth":[]}],
+        "requestBody": { "required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"brand_name":{"type":"string","example":"SuperWA Platform"},"brand_logo":{"type":"string","format":"uri"},"support_url":{"type":"string","format":"uri"},"support_wa":{"type":"string","example":"6281234567890"},"custom_domain":{"type":"string","example":"wa.myplatform.id"}}}}}},
+        "responses": { "200": { "description": "White-label config disimpan" }, "403": { "description": "Hanya untuk Agency & Enterprise" }}
+      }
+    }
+  }
+}

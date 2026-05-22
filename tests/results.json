@@ -1,0 +1,195 @@
+{
+  "run_at": "2026-05-22 10:16:13",
+  "passed": 47,
+  "failed": 0,
+  "results": [
+    {
+      "name": "License key format \u2014 Starter",
+      "status": "pass"
+    },
+    {
+      "name": "License key uniqueness (100 keys)",
+      "status": "pass"
+    },
+    {
+      "name": "Phone normalize \u2014 08xx \u2192 628xx",
+      "status": "pass"
+    },
+    {
+      "name": "Phone normalize \u2014 +628xx \u2192 628xx",
+      "status": "pass"
+    },
+    {
+      "name": "Price with PPN 11%",
+      "status": "pass"
+    },
+    {
+      "name": "HMAC-SHA256 \u2014 64 hex chars",
+      "status": "pass"
+    },
+    {
+      "name": "Duitku MD5 signature \u2014 32 chars",
+      "status": "pass"
+    },
+    {
+      "name": "All 4 plans defined",
+      "status": "pass"
+    },
+    {
+      "name": "Starter = Rp149.000/month",
+      "status": "pass"
+    },
+    {
+      "name": "Pro has AI",
+      "status": "pass"
+    },
+    {
+      "name": "Starter has NO AI",
+      "status": "pass"
+    },
+    {
+      "name": "Enterprise 999 domains",
+      "status": "pass"
+    },
+    {
+      "name": "Plan hierarchy: subscriber limits increase",
+      "status": "pass"
+    },
+    {
+      "name": "Password hash verify",
+      "status": "pass"
+    },
+    {
+      "name": "Session token \u2014 64 hex chars",
+      "status": "pass"
+    },
+    {
+      "name": "Session token uniqueness (50)",
+      "status": "pass"
+    },
+    {
+      "name": "Email validation",
+      "status": "pass"
+    },
+    {
+      "name": "Invalid email rejected",
+      "status": "pass"
+    },
+    {
+      "name": "Password min 8 chars",
+      "status": "pass"
+    },
+    {
+      "name": "Active non-expired license is valid",
+      "status": "pass"
+    },
+    {
+      "name": "Expired license is invalid",
+      "status": "pass"
+    },
+    {
+      "name": "Days_left calculation ~30 days",
+      "status": "pass"
+    },
+    {
+      "name": "Domain lock enforcement",
+      "status": "pass"
+    },
+    {
+      "name": "Suspended license rejected",
+      "status": "pass"
+    },
+    {
+      "name": "Heartbeat stale after 25h",
+      "status": "pass"
+    },
+    {
+      "name": "Replay attack prevention \u2014 old timestamp",
+      "status": "pass"
+    },
+    {
+      "name": "Order number format",
+      "status": "pass"
+    },
+    {
+      "name": "Duitku result_code '00' = success",
+      "status": "pass"
+    },
+    {
+      "name": "Duitku non-00 = no activation",
+      "status": "pass"
+    },
+    {
+      "name": "Order expires in 24 hours",
+      "status": "pass"
+    },
+    {
+      "name": "Monthly cycle = 30 days",
+      "status": "pass"
+    },
+    {
+      "name": "Sub-license key starts with TWS-",
+      "status": "pass"
+    },
+    {
+      "name": "Sub-license key format \u2014 TWS prefix",
+      "status": "pass"
+    },
+    {
+      "name": "Agency max 25 clients",
+      "status": "pass"
+    },
+    {
+      "name": "Enterprise max 999 clients",
+      "status": "pass"
+    },
+    {
+      "name": "Sub-license capped at parent limit",
+      "status": "pass"
+    },
+    {
+      "name": "White-label only Agency+",
+      "status": "pass"
+    },
+    {
+      "name": "Subtotal = amount / 1.11",
+      "status": "pass"
+    },
+    {
+      "name": "Tax = amount - subtotal",
+      "status": "pass"
+    },
+    {
+      "name": "Invoice HTML has DOCTYPE",
+      "status": "pass"
+    },
+    {
+      "name": "Invoice HTML has order number",
+      "status": "pass"
+    },
+    {
+      "name": "Invoice HTML has customer name",
+      "status": "pass"
+    },
+    {
+      "name": "WA payment msg has license key",
+      "status": "pass"
+    },
+    {
+      "name": "WA expire uses \ud83d\udea8 for 1 day",
+      "status": "pass"
+    },
+    {
+      "name": "WA expire contains plan",
+      "status": "pass"
+    },
+    {
+      "name": "Monthly report has formatted number",
+      "status": "pass"
+    },
+    {
+      "name": "Email link contains token",
+      "status": "pass"
+    }
+  ]
+}
